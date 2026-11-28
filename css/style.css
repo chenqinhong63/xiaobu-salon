@@ -300,9 +300,9 @@ button:active {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at center, transparent 35%, rgba(255, 50, 30, 0.55));
+  background: radial-gradient(circle at center, transparent 48%, rgba(255, 50, 30, 0.32));
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: opacity 0.1s ease-out;
   z-index: 8;
 }
 

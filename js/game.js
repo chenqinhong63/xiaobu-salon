@@ -42,6 +42,7 @@ const CFG = {
   bulletRange: 80,
   maxHp: 100,
   arenaHalf: 28,
+  hurtIFrames: 0.7,
 };
 
 const state = {
@@ -67,12 +68,13 @@ const state = {
   waveClearDelay: 0,
   hitMarkerT: 0,
   damageT: 0,
+  iFrames: 0,
 };
 
 const clock = new THREE.Clock();
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1014);
-scene.fog = new THREE.FogExp2(0x0b1014, 0.028);
+scene.background = new THREE.Color(0x121a16);
+scene.fog = new THREE.FogExp2(0x121a16, 0.018);
 
 const camera = new THREE.PerspectiveCamera(75, 1, 0.08, 200);
 camera.rotation.order = "YXZ";
@@ -87,10 +89,10 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-const hemi = new THREE.HemisphereLight(0xc5d6c8, 0x1a1510, 0.55);
+const hemi = new THREE.HemisphereLight(0xd7e8d8, 0x2a2218, 0.95);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xffe1b0, 1.15);
+const sun = new THREE.DirectionalLight(0xffe8c4, 1.55);
 sun.position.set(18, 28, 8);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -102,9 +104,12 @@ sun.shadow.camera.top = 40;
 sun.shadow.camera.bottom = -40;
 scene.add(sun);
 
-const rim = new THREE.PointLight(0xd4ff4a, 1.2, 40, 2);
+const rim = new THREE.PointLight(0xd4ff4a, 1.8, 48, 2);
 rim.position.set(-12, 6, -10);
 scene.add(rim);
+const fill = new THREE.PointLight(0x88aaff, 0.55, 50, 2);
+fill.position.set(10, 8, 12);
+scene.add(fill);
 
 const colliders = [];
 const enemies = [];
@@ -143,12 +148,12 @@ function addBox(w, h, d, x, y, z, color, opts = {}) {
 }
 
 function buildArena() {
-  addBox(60, 0.4, 60, 0, -0.2, 0, 0x1c2420, { collide: false });
+  addBox(60, 0.4, 60, 0, -0.2, 0, 0x27332c, { collide: false });
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(60, 60),
     new THREE.MeshStandardMaterial({
-      color: 0x1b2420,
-      roughness: 0.95,
+      color: 0x2a3830,
+      roughness: 0.92,
       metalness: 0.05,
     })
   );
@@ -190,7 +195,7 @@ function buildArena() {
       roughness: 0.4,
       metalness: 0.55,
     });
-    const lamp = new THREE.PointLight(0xd4ff4a, 0.55, 14, 2);
+    const lamp = new THREE.PointLight(0xd4ff4a, 1.05, 18, 2);
     lamp.position.set(x, 3.8, z);
     scene.add(lamp);
   }
@@ -200,7 +205,12 @@ function makeEnemy() {
   const body = new THREE.Group();
   const torso = new THREE.Mesh(
     new THREE.BoxGeometry(0.9, 1.15, 0.55),
-    new THREE.MeshStandardMaterial({ color: 0x8a2f24, roughness: 0.7 })
+    new THREE.MeshStandardMaterial({
+      color: 0xb83a2c,
+      roughness: 0.55,
+      emissive: 0x3a0c08,
+      emissiveIntensity: 0.35,
+    })
   );
   torso.position.y = 1.15;
   torso.castShadow = true;
@@ -208,7 +218,12 @@ function makeEnemy() {
 
   const head = new THREE.Mesh(
     new THREE.BoxGeometry(0.55, 0.5, 0.5),
-    new THREE.MeshStandardMaterial({ color: 0xc44a36, roughness: 0.55 })
+    new THREE.MeshStandardMaterial({
+      color: 0xe25a42,
+      roughness: 0.45,
+      emissive: 0x4a1008,
+      emissiveIntensity: 0.25,
+    })
   );
   head.position.y = 1.95;
   head.castShadow = true;
@@ -471,8 +486,10 @@ function showHitMarker() {
 }
 
 function damagePlayer(amount) {
+  if (state.iFrames > 0) return;
   state.hp = Math.max(0, state.hp - amount);
-  state.damageT = 0.25;
+  state.damageT = 0.18;
+  state.iFrames = CFG.hurtIFrames;
   damageFlash.classList.add("on");
   updateHud();
   if (state.hp <= 0) endGame();
@@ -499,17 +516,29 @@ function updateEnemies(dt) {
     pos.z = THREE.MathUtils.clamp(pos.z, -limit, limit);
 
     e.attackCd = Math.max(0, e.attackCd - dt);
-    if (dist < 1.7 && e.attackCd <= 0) {
+    if (dist < 1.55 && e.attackCd <= 0) {
       damagePlayer(e.damage);
-      e.attackCd = 0.85;
+      e.attackCd = 1.05;
+      // knock the attacker back so melee cannot chain-stun the player
+      if (dist > 0.001) {
+        pos.x -= tmpV.x * 2.4;
+        pos.z -= tmpV.z * 2.4;
+      }
     }
 
     if (e.hitFlash > 0) {
       e.hitFlash -= dt;
       e.mesh.traverse((c) => {
         if (c.isMesh && c.material && c.material.emissive) {
-          c.material.emissive.setHex(e.hitFlash > 0 ? 0xffffff : 0x000000);
-          c.material.emissiveIntensity = e.hitFlash > 0 ? 0.35 : 0;
+          if (e.hitFlash > 0) {
+            c.material.emissive.setHex(0xffffff);
+            c.material.emissiveIntensity = 0.55;
+          } else if (c !== e.mesh) {
+            // restore base glow for body parts that had it
+            const isVisor = c.material.color && c.material.color.getHex() === 0xd4ff4a;
+            c.material.emissive.setHex(isVisor ? 0x6f8f18 : 0x3a0c08);
+            c.material.emissiveIntensity = isVisor ? 0.8 : 0.3;
+          }
         }
       });
     }
@@ -685,6 +714,7 @@ function tick() {
 
   if (state.playing && !state.paused) {
     state.fireCooldown = Math.max(0, state.fireCooldown - dt);
+    state.iFrames = Math.max(0, state.iFrames - dt);
     if (state.reloading) {
       state.reloadT -= dt;
       if (state.reloadT <= 0) finishReload();
