@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RUSTGATE — Arena FPS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game"></canvas>
+
+      <div id="hud" class="hidden" aria-hidden="true">
+        <div class="hud-top">
+          <div class="stat">
+            <span class="label">WAVE</span>
+            <span id="wave">1</span>
+          </div>
+          <div class="stat">
+            <span class="label">KILLS</span>
+            <span id="kills">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">SCORE</span>
+            <span id="score">0</span>
+          </div>
+        </div>
+
+        <div class="crosshair" id="crosshair">
+          <span class="ch-h"></span>
+          <span class="ch-v"></span>
+          <span class="ch-dot"></span>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="bar-block">
+            <span class="label">HP</span>
+            <div class="bar"><i id="hp-fill"></i></div>
+            <span id="hp-text">100</span>
+          </div>
+          <div class="ammo-block">
+            <span id="ammo">30</span>
+            <span class="ammo-sep">/</span>
+            <span id="reserve">90</span>
+            <span class="label">AMMO</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="damage-flash"></div>
+      <div id="hit-marker"></div>
+
+      <div id="overlay" class="overlay">
+        <div class="panel">
+          <p class="eyebrow">ARENA PROTOCOL</p>
+          <h1>RUSTGATE</h1>
+          <p class="blurb">
+            进入废弃码头，清空波次敌人。准星对准，节奏别乱。
+          </p>
+          <ul class="controls">
+            <li><kbd>W A S D</kbd> 移动</li>
+            <li><kbd>鼠标</kbd> 瞄准 · <kbd>点击</kbd> 射击</li>
+            <li><kbd>R</kbd> 换弹 · <kbd>空格</kbd> 跳跃</li>
+            <li><kbd>Shift</kbd> 冲刺 · <kbd>Esc</kbd> 暂停</li>
+          </ul>
+          <button id="start-btn" type="button">进入战场</button>
+          <p class="hint">需要锁定鼠标指针才能游玩</p>
+        </div>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <div class="panel slim">
+          <h2>暂停</h2>
+          <p class="blurb">点击继续，或按 Esc 返回。</p>
+          <button id="resume-btn" type="button">继续战斗</button>
+        </div>
+      </div>
+
+      <div id="gameover" class="overlay hidden">
+        <div class="panel">
+          <p class="eyebrow">TRANSMISSION LOST</p>
+          <h2>任务失败</h2>
+          <p class="blurb">
+            存活波次 <strong id="final-wave">1</strong> · 击杀
+            <strong id="final-kills">0</strong> · 得分
+            <strong id="final-score">0</strong>
+          </p>
+          <button id="retry-btn" type="button">再次出击</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="./js/game.js"></script>
+  </body>
+</html>
