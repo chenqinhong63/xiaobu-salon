@@ -503,11 +503,18 @@ function updateEnemies(dt) {
     const pos = e.mesh.position;
     tmpV.set(playerPos.x - pos.x, 0, playerPos.z - pos.z);
     const dist = tmpV.length();
+    const stopDist = 1.85;
     if (dist > 0.001) {
       tmpV.normalize();
-      pos.x += tmpV.x * e.speed * dt;
-      pos.z += tmpV.z * e.speed * dt;
       e.mesh.lookAt(playerPos.x, pos.y, playerPos.z);
+      if (dist > stopDist) {
+        pos.x += tmpV.x * e.speed * dt;
+        pos.z += tmpV.z * e.speed * dt;
+      } else if (dist < stopDist - 0.15) {
+        // keep enemies from clipping into the camera
+        pos.x -= tmpV.x * e.speed * 1.4 * dt;
+        pos.z -= tmpV.z * e.speed * 1.4 * dt;
+      }
     }
 
     // keep inside arena / soft collide crates
